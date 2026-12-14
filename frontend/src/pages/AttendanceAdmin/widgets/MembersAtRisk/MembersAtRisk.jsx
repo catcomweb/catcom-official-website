@@ -1,4 +1,9 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
+import {
+  useReactTable,
+  getCoreRowModel,
+  flexRender,
+} from "@tanstack/react-table";
 import styles from "./MembersAtRisk.module.css";
 import { FaExclamationTriangle, FaSearch, FaCheck } from "react-icons/fa";
 
@@ -8,18 +13,17 @@ const MembersAtRisk = ({ members, onFollowUp, meetingDate, groupType }) => {
   const [loadingId, setLoadingId] = useState(null);
 
   const isSCC = groupType === "scc";
-  const colSpan = isSCC ? 8 : 7;
 
-  const atRisk = members.filter((m) => {
+  const atRisk = useMemo(() => members.filter((m) => {
     const missed = m.consecutiveAbsence >= 3;
     const lastFollowUp = m.lastFollowUp ? new Date(m.lastFollowUp) : null;
     const meeting = meetingDate ? new Date(meetingDate) : new Date();
     return missed && (!lastFollowUp || lastFollowUp < meeting);
-  });
+  }), [members, meetingDate]);
 
-  const filtered = atRisk.filter((m) =>
+  const filtered = useMemo(() => atRisk.filter((m) =>
     m.name.toLowerCase().includes(search.toLowerCase()),
-  );
+  ), [atRisk, search]);
 
   const copyPhone = (id, phone) => {
     if (!phone) return;
@@ -38,15 +42,72 @@ const MembersAtRisk = ({ members, onFollowUp, meetingDate, groupType }) => {
     }
   };
 
+  const columns = useMemo(() => {
+    const base = [
+      { id: "idx", header: "#", cell: ({ row }) => row.index + 1 },
+      { accessorKey: "name", header: "Name", cell: (info) => info.getValue() },
+      {
+        id: "phone",
+        header: "Phone",
+        cell: ({ row }) => {
+          const m = row.original;
+          return m.phone ? (
+            <button
+              className={`${styles.phoneBtn} ${copiedId === m.id ? styles.phoneCopied : ""}`}
+              onClick={() => copyPhone(m.id, m.phone)}
+            >
+              {copiedId === m.id ? "Copied!" : m.phone}
+            </button>
+          ) : <span className={styles.phoneEmpty}>—</span>;
+        },
+      },
+      {
+        id: "followedUp",
+        header: "Followed Up",
+        cell: ({ row }) => (
+          <button
+            className={styles.dismissBtn}
+            onClick={() => handleClick(row.original.id)}
+            disabled={loadingId === row.original.id}
+          >
+            {loadingId === row.original.id ? "Saving..." : (<><FaCheck /> Done</>)}
+          </button>
+        ),
+      },
+      { accessorKey: "role", header: "Role" },
+    ];
+    if (isSCC) {
+      base.push({
+        accessorKey: "family_name",
+        header: "Family Name",
+        cell: (info) => info.getValue() ? <span className={styles.familyBadge}>{info.getValue()}</span> : <span className={styles.phoneEmpty}>—</span>,
+      });
+    }
+    base.push(
+      {
+        accessorKey: "consecutiveAbsence",
+        header: "Consecutive Absences",
+        cell: (info) => <span className={styles.absBadge}>{info.getValue()}</span>,
+      },
+      {
+        accessorKey: "recentAbsences",
+        header: "Absences (Last 60 Days)",
+        cell: (info) => <span className={styles.absBadgeMuted}>{info.getValue() ?? 0}</span>,
+      },
+    );
+    return base;
+  }, [isSCC, copiedId, loadingId]);
+
+  const table = useReactTable({ data: filtered, columns, getCoreRowModel: getCoreRowModel() });
+  const colSpan = columns.length;
+
   return (
     <div className={styles.container}>
       <div className={styles.header}>
         <FaExclamationTriangle className={styles.icon} />
         <h3 className={styles.title}>
           Members At Risk
-          {atRisk.length > 0 && (
-            <span className={styles.count}>{atRisk.length}</span>
-          )}
+          {atRisk.length > 0 && <span className={styles.count}>{atRisk.length}</span>}
         </h3>
       </div>
 
@@ -65,18 +126,16 @@ const MembersAtRisk = ({ members, onFollowUp, meetingDate, groupType }) => {
       <div className={styles.tableScroll}>
         <table className={styles.table}>
           <thead>
-            <tr>
-              <th className={styles.thIdx}>#</th>
-              <th className={styles.thName}>Name</th>
-              <th className={styles.thPhone}>Phone</th>
-              <th className={styles.thCenter}>Followed Up</th>
-              <th className={styles.thRole}>Role</th>
-              {isSCC && <th className={styles.thCenter}>Family Name</th>}
-              <th className={styles.thCenter}>Consecutive Absences</th>
-              <th className={styles.thCenter}>Absences (Last 60 Days)</th>
-            </tr>
+            {table.getHeaderGroups().map((hg) => (
+              <tr key={hg.id}>
+                {hg.headers.map((header) => (
+                  <th key={header.id} className={styles.thCenter}>
+                    {flexRender(header.column.columnDef.header, header.getContext())}
+                  </th>
+                ))}
+              </tr>
+            ))}
           </thead>
-
           <tbody>
             {atRisk.length === 0 ? (
               <tr>
@@ -91,75 +150,19 @@ const MembersAtRisk = ({ members, onFollowUp, meetingDate, groupType }) => {
                 </td>
               </tr>
             ) : (
-              filtered.map((m, i) => (
-                <tr key={m.id} className={styles.row}>
-                  <td className={styles.tdIdx}>{i + 1}</td>
-                  <td className={styles.tdName}>{m.name}</td>
-                  <td className={styles.tdPhone}>
-                    {m.phone ? (
-                      <button
-                        className={`${styles.phoneBtn} ${
-                          copiedId === m.id ? styles.phoneCopied : ""
-                        }`}
-                        onClick={() => copyPhone(m.id, m.phone)}
-                      >
-                        {copiedId === m.id ? "Copied!" : m.phone}
-                      </button>
-                    ) : (
-                      <span className={styles.phoneEmpty}>—</span>
-                    )}
-                  </td>
-                  <td className={styles.tdCenter}>
-                    <button
-                      className={styles.dismissBtn}
-                      onClick={() => handleClick(m.id)}
-                      disabled={loadingId === m.id}
-                    >
-                      {loadingId === m.id ? (
-                        "Saving..."
-                      ) : (
-                        <>
-                          <FaCheck /> Done
-                        </>
-                      )}
-                    </button>
-                  </td>
-                  <td className={styles.tdRole}>{m.role}</td>
-                  {isSCC && (
-                    <td className={styles.tdCenter}>
-                      {m.family_name ? (
-                        <span className={styles.familyBadge}>
-                          {m.family_name}
-                        </span>
-                      ) : (
-                        <span className={styles.phoneEmpty}>—</span>
-                      )}
+              table.getRowModel().rows.map((row) => (
+                <tr key={row.id} className={styles.row}>
+                  {row.getVisibleCells().map((cell) => (
+                    <td key={cell.id} className={styles.tdCenter}>
+                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
                     </td>
-                  )}
-                  <td className={styles.tdCenter}>
-                    <span className={styles.absBadge}>
-                      {m.consecutiveAbsence} missed
-                    </span>
-                  </td>
-                  <td className={styles.tdCenter}>
-                    <span className={styles.recentBadge}>
-                      {m.recentAbsences ?? 0}
-                    </span>
-                  </td>
+                  ))}
                 </tr>
               ))
             )}
           </tbody>
         </table>
       </div>
-
-      {atRisk.length > 0 && (
-        <p className={styles.hint}>
-          Marking follow-up resets the consecutive absence streak for this
-          member. They will reappear if they accumulate 3+ consecutive absences
-          again.
-        </p>
-      )}
     </div>
   );
 };

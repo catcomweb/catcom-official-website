@@ -439,3 +439,20 @@
     flex: 0 0 auto;
   }
 }
+
+.presentOnlyToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #374151;
+  padding: 6px 8px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+  white-space: nowrap;
+}
+.presentOnlyToggle input {
+  accent-color: #0f766e;
+}

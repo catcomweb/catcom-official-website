@@ -8,6 +8,26 @@ const router = express.Router();
 router.post("/attendance/login", C.loginGroupAdmin);
 router.get("/attendance/groups", C.getGroups);
 
+router.get("/attendance/admin/scc-overview", authenticateToken, C.getSccOverview);
+router.get("/attendance/admin/scc-members", authenticateToken, C.getAllSccMembersForPrint);
+router.get("/attendance/admin/groups/:group_id/members", authenticateToken, C.getMembersAdmin);
+router.get("/attendance/admin/groups/:group_id/records/dates", authenticateToken, C.getAttendanceDatesAdmin);
+router.get("/attendance/admin/groups/:group_id/records/range", authenticateToken, C.getAttendanceRangeAdmin);
+router.get("/attendance/admin/groups/:group_id/records/:date", authenticateToken, C.getAttendanceAdmin);
+router.get("/attendance/admin/groups/:group_id/meetings/:date", authenticateToken, C.getMeetingPurposeAdmin);
+router.get("/attendance/admin/groups/:group_id/visitors/:date", authenticateToken, C.getVisitorsAdmin);
+router.get("/attendance/admin/groups/:group_id/scc-members", authenticateToken, C.getSccGroupMembers);
+
+router.get("/attendance/admin/scc-overview", authenticateToken, C.getSccOverview);
+router.get("/attendance/admin/scc-members", authenticateToken, C.getAllSccMembersForPrint);
+router.get("/attendance/admin/groups/:group_id/members", authenticateToken, C.getMembersAdmin);
+router.get("/attendance/admin/groups/:group_id/records/dates", authenticateToken, C.getAttendanceDatesAdmin);
+router.get("/attendance/admin/groups/:group_id/records/range", authenticateToken, C.getAttendanceRangeAdmin);
+router.get("/attendance/admin/groups/:group_id/records/:date", authenticateToken, C.getAttendanceAdmin);
+router.get("/attendance/admin/groups/:group_id/meetings/:date", authenticateToken, C.getMeetingPurposeAdmin);
+router.get("/attendance/admin/groups/:group_id/visitors/:date", authenticateToken, C.getVisitorsAdmin);
+router.get("/attendance/admin/groups/:group_id/scc-members", authenticateToken, C.getSccGroupMembers);
+
 router.post("/attendance/groups", authenticateToken, C.createGroup);
 router.put("/attendance/groups/:id", authenticateToken, C.updateGroup);
 router.delete("/attendance/groups/:id", authenticateToken, C.deleteGroup);

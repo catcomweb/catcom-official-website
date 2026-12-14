@@ -21,6 +21,8 @@ const TableToolbar = ({
   onMeetingActivitiesChange,
   purposeSaved,
   onSavePurpose,
+  presentOnly,
+  onPresentOnlyChange,
 }) => {
   const isSCC = groupType === "scc";
 
@@ -88,6 +90,14 @@ const TableToolbar = ({
           )}
         </div>
         <div className={styles.actions}>
+          <label className={styles.presentOnlyToggle} title="Print/download present members only">
+            <input
+              type="checkbox"
+              checked={!!presentOnly}
+              onChange={(e) => onPresentOnlyChange?.(e.target.checked)}
+            />
+            <span>Present only</span>
+          </label>
           <button className={styles.rangeBtn} onClick={onShowRange}>
             ↓ Range Report
           </button>

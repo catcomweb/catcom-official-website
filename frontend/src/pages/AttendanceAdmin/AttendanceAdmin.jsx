@@ -232,6 +232,8 @@ const AttendanceAdmin = () => {
         meetingDate={meetingDate}
         groupName={group.name}
         groupType={group.type}
+        onSave={handleSave}
+        saving={saving}
       />
     </div>
   );

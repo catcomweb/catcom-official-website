@@ -5,6 +5,7 @@ import { fetchAttendanceByRange } from "@/api/attendance.api";
 const csvCell = (val) => `"${String(val ?? "").replace(/"/g, '""')}"`;
 
 const exportRangeCSV = (data, groupName, startDate, endDate) => {
+  const showFamily = data.some((m) => m.family_name);
   const meta = [
     [csvCell("Group"), csvCell(groupName || "Unknown")],
     [csvCell("Period"), csvCell(`${startDate} to ${endDate}`)],
@@ -15,6 +16,7 @@ const exportRangeCSV = (data, groupName, startDate, endDate) => {
     "Name",
     "Phone",
     "Role",
+    ...(showFamily ? ["Family"] : []),
     "Total Meetings",
     "Present",
     "Absent",
@@ -27,6 +29,7 @@ const exportRangeCSV = (data, groupName, startDate, endDate) => {
       m.name,
       m.phone || "",
       m.role,
+      ...(showFamily ? [m.family_name || ""] : []),
       m.total_meetings,
       m.present_count,
       m.absent_count,
@@ -49,13 +52,14 @@ const exportRangeCSV = (data, groupName, startDate, endDate) => {
 };
 
 const exportRangePDF = (data, groupName, startDate, endDate) => {
+  const showFamily = data.some((m) => m.family_name);
   const rows = data
     .map((m, i) => {
       const rate = Number(m.attendance_rate ?? 0);
       const rateColor =
         rate >= 75 ? "#16a34a" : rate >= 50 ? "#d97706" : "#dc2626";
       return `<tr style="background:${i % 2 === 0 ? "#fff" : "#f9fafb"}">
-  <td>${i + 1}</td><td><strong>${m.name}</strong></td><td>${m.phone || "—"}</td><td>${m.role}</td>
+  <td>${i + 1}</td><td><strong>${m.name}</strong></td><td>${m.phone || "—"}</td><td>${m.role}</td>${showFamily ? `<td>${m.family_name || "—"}</td>` : ""}
   <td style="text-align:center">${m.total_meetings}</td>
   <td style="text-align:center;color:#16a34a;font-weight:700">${m.present_count}</td>
   <td style="text-align:center;color:#dc2626">${m.absent_count}</td>
@@ -77,7 +81,7 @@ const exportRangePDF = (data, groupName, startDate, endDate) => {
 </style></head><body>
 <h1>${groupName || "Group"} — Attendance Report</h1>
 <p>Period: <strong>${startDate}</strong> to <strong>${endDate}</strong> &nbsp;·&nbsp; Members: <strong>${data.length}</strong></p>
-<table><thead><tr><th>#</th><th>Name</th><th>Phone</th><th>Role</th><th>Meetings</th><th>Present</th><th>Absent</th><th>Apology</th><th>Rate</th></tr></thead>
+<table><thead><tr><th>#</th><th>Name</th><th>Phone</th><th>Role</th>${showFamily ? "<th>Family</th>" : ""}<th>Meetings</th><th>Present</th><th>Absent</th><th>Apology</th><th>Rate</th></tr></thead>
 <tbody>${rows}</tbody></table>
 <div class="footer">Generated: ${new Date().toLocaleString()}</div>
 </body></html>`;

@@ -1,4 +1,9 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
+import {
+  useReactTable,
+  getCoreRowModel,
+  flexRender,
+} from "@tanstack/react-table";
 import styles from "./AttendanceTable.module.css";
 import { isLocked } from "@/utils/attendanceLock";
 import { exportSingleCSV, exportSinglePDF } from "./utils/attendanceExport";
@@ -16,6 +21,7 @@ import {
   AttendanceRow,
   RangeReportModal,
 } from "@/pages/AttendanceAdmin/widgets/AttendanceTable/widgets";
+import SaveButton from "@/pages/AttendanceAdmin/widgets/SaveButton/SaveButton";
 
 const AttendanceTable = ({
   members,
@@ -23,6 +29,8 @@ const AttendanceTable = ({
   meetingDate,
   groupName,
   groupType,
+  onSave,
+  saving,
 }) => {
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("");
@@ -34,6 +42,7 @@ const AttendanceTable = ({
   const [purposeSaved, setPurposeSaved] = useState(false);
   const [saveTimer, setSaveTimer] = useState(null);
   const [visitors, setVisitors] = useState([]);
+  const [presentOnly, setPresentOnly] = useState(false);
 
   const locked = isLocked(meetingDate);
   const roles = [...new Set(members.map((m) => m.role))];
@@ -113,7 +122,42 @@ const AttendanceTable = ({
         : true;
       return matchName && matchRole && matchFamily;
     })
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .sort((a, b) => {
+      const ra = a.recentAbsences ?? 0;
+      const rb = b.recentAbsences ?? 0;
+      if (ra !== rb) return ra - rb;
+      const ca = a.consecutiveAbsence ?? 0;
+      const cb = b.consecutiveAbsence ?? 0;
+      if (ca !== cb) return ca - cb;
+      return a.name.localeCompare(b.name);
+    });
+
+  const exportMembers = presentOnly
+    ? filteredMembers.filter((m) => m.attendance === "present")
+    : filteredMembers;
+
+  const columns = useMemo(() => {
+    const base = [
+      { id: "idx", header: "#" },
+      { accessorKey: "name", header: "Name" },
+      { id: "mark", header: "Mark Attendance" },
+      { id: "phone", header: "Phone" },
+      { accessorKey: "role", header: "Role" },
+    ];
+    if (groupType === "scc") base.push({ accessorKey: "family_name", header: "Family" });
+    base.push(
+      { id: "status", header: "Status" },
+      { id: "consecutive", header: "Consecutive Absences" },
+      { id: "recent", header: "Absences in Last 60 Days" },
+    );
+    return base;
+  }, [groupType]);
+
+  const table = useReactTable({
+    data: filteredMembers,
+    columns,
+    getCoreRowModel: getCoreRowModel(),
+  });
 
   const copyPhone = (id, phone) => {
     if (!phone) return;
@@ -148,22 +192,24 @@ const AttendanceTable = ({
         roles={roles}
         onDownloadCSV={() =>
           exportSingleCSV(
-            filteredMembers,
+            exportMembers,
             groupName,
             meetingDate,
             meetingPurpose,
             meetingActivities,
             visitors,
+            { presentOnly, groupType },
           )
         }
         onDownloadPDF={() =>
           exportSinglePDF(
-            filteredMembers,
+            exportMembers,
             groupName,
             meetingDate,
             meetingPurpose,
             meetingActivities,
             visitors,
+            { presentOnly, groupType },
           )
         }
         onShowRange={() => setShowRange(true)}
@@ -178,6 +224,8 @@ const AttendanceTable = ({
         meetingActivities={meetingActivities}
         onMeetingActivitiesChange={handleActivitiesChange}
         purposeSaved={purposeSaved}
+        presentOnly={presentOnly}
+        onPresentOnlyChange={setPresentOnly}
       />
 
       {purposeFilled && (
@@ -202,25 +250,23 @@ const AttendanceTable = ({
       >
         <table className={styles.table}>
           <thead>
-            <tr className={styles.headerRow}>
-              <th className={styles.thIdx}>#</th>
-              <th className={styles.thName}>Name</th>
-              <th className={styles.thMark}>Mark Attendance</th>
-              <th className={styles.thPhone}>Phone</th>
-              <th className={styles.thRole}>Role</th>
-              {groupType === "scc" && (
-                <th className={styles.thFamily}>Family</th>
-              )}
-              <th className={styles.thStatus}>Status</th>
-              <th className={styles.thAbs}>Consecutive Absences</th>
-              <th className={styles.thRecent}>Absences in Last 60 Days</th>
-            </tr>
+            {table.getHeaderGroups().map((headerGroup) => (
+              <tr key={headerGroup.id} className={styles.headerRow}>
+                {headerGroup.headers.map((header) => (
+                  <th key={header.id} className={styles.th}>
+                    {header.isPlaceholder
+                      ? null
+                      : flexRender(header.column.columnDef.header, header.getContext())}
+                  </th>
+                ))}
+              </tr>
+            ))}
           </thead>
           <tbody>
-            {filteredMembers.map((member, idx) => (
+            {table.getRowModel().rows.map((row, idx) => (
               <AttendanceRow
-                key={member.id}
-                member={member}
+                key={row.original.id}
+                member={row.original}
                 idx={idx}
                 locked={locked || !purposeFilled}
                 meetingDate={meetingDate}
@@ -233,6 +279,15 @@ const AttendanceTable = ({
           </tbody>
         </table>
       </div>
+
+      {onSave && !locked && (
+        <div className={styles.bottomBar}>
+          <span className={styles.bottomMeta}>
+            {filteredMembers.filter((m) => m.attendance === "present").length} present · {filteredMembers.length} members
+          </span>
+          <SaveButton onClick={onSave} loading={saving} />
+        </div>
+      )}
     </div>
   );
 };

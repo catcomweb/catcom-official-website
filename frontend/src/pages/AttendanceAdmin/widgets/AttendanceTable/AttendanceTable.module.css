@@ -108,3 +108,20 @@
     max-height: 380px;
   }
 }
+
+.bottomBar {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #eef2f4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.bottomMeta {
+  font-size: 13px;
+  color: #6b7280;
+  font-weight: 600;
+}

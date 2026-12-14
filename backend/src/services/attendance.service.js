@@ -346,3 +346,51 @@ export const removeVisitor = async ({ id, group_id }) => {
   if (!rows[0]) throw new Error("Visitor not found");
   return rows[0];
 };
+
+export const getSccOverview = async () => {
+  const { rows } = await Model.getSccOverviewQuery();
+  return rows;
+};
+
+export const getSccGroupMembers = async (group_id) => {
+  if (!group_id) throw new Error("group_id is required");
+  const { rows } = await Model.getSccMembersForOverviewQuery(group_id);
+  return rows;
+};
+
+export const getAllSccMembersForPrint = async () => {
+  const { rows } = await Model.getAllSccMembersForPrintQuery();
+  return rows;
+};
+
+export const getAttendanceDates = async (group_id) => {
+  if (!group_id) throw new Error("group_id is required");
+  const { rows } = await Model.getAttendanceDatesByGroupQuery(group_id);
+  return rows.map((r) => r.date);
+};
+
+export const getMembersByGroupAdmin = async (group_id) => {
+  if (!group_id) throw new Error("group_id is required");
+  return getMembersByGroup(group_id);
+};
+
+export const getAttendanceByDateAdmin = async ({ group_id, date }) => {
+  if (!group_id) throw new Error("group_id is required");
+  return getAttendanceByDate({ group_id, date });
+};
+
+export const getAttendanceByRangeAdmin = async ({ group_id, startDate, endDate }) => {
+  if (!group_id) throw new Error("group_id is required");
+  return getAttendanceByRange({ group_id, startDate, endDate });
+};
+
+export const getMeetingPurposeAdmin = async ({ group_id, date }) => {
+  if (!group_id) throw new Error("group_id is required");
+  return getMeetingPurpose({ group_id, date });
+};
+
+export const getVisitorsByDateAdmin = async ({ group_id, date }) => {
+  if (!group_id) throw new Error("group_id is required");
+  return getVisitorsByDate({ group_id, date });
+};
+

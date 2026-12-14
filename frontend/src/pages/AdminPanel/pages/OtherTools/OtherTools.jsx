@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import styles from "./OtherTools.module.css";
 import toast from "react-hot-toast";
 import { FaPlus, FaSearch } from "react-icons/fa";
-import { GroupForm, GroupCard } from "./widgets/index.js";
+import { GroupForm, GroupCard, SccAttendanceOverview } from "./widgets/index.js";
 import {
   fetchAttendanceGroups,
   createGroup,
@@ -301,6 +301,8 @@ const OtherTools = () => {
           </div>
         </div>
       )}
+
+      <SccAttendanceOverview />
     </div>
   );
 };

@@ -25,17 +25,22 @@ export const exportSingleCSV = (
   meetingPurpose,
   meetingActivities,
   visitors = [],
+  options = {},
 ) => {
+  const { presentOnly = false, groupType } = options;
   const meta = [
     [csvCell("Group"), csvCell(groupName || "Unknown")],
     [csvCell("Date"), csvCell(meetingDate || "Unknown")],
+    [csvCell("Filter"), csvCell(presentOnly ? "Present members only" : "All members")],
     [],
   ];
+  const showFamily = groupType === "scc" || members.some((m) => m.family_name);
   const header = [
     "#",
     "Name",
     "Phone",
     "Role",
+    ...(showFamily ? ["Family"] : []),
     "Status",
     "Consecutive Absences",
     "Recent Absences (60d)",
@@ -46,6 +51,7 @@ export const exportSingleCSV = (
       m.name,
       m.phone || "",
       m.role,
+      ...(showFamily ? [m.family_name || ""] : []),
       m.attendance,
       m.consecutiveAbsence,
       m.recentAbsences ?? 0,
@@ -87,13 +93,16 @@ export const exportSinglePDF = (
   meetingPurpose,
   meetingActivities,
   visitors = [],
+  options = {},
 ) => {
+  const { presentOnly = false, groupType } = options;
   const present = members.filter((m) => m.attendance === "present").length;
   const absent = members.filter((m) => m.attendance === "absent").length;
   const apology = members.filter((m) => m.attendance === "apology").length;
   const rate = members.length
     ? Math.round((present / members.length) * 100)
     : 0;
+  const showFamily = groupType === "scc" || members.some((m) => m.family_name);
 
   const meetingDetailsBlock = meetingPurpose
     ? `
@@ -124,7 +133,7 @@ export const exportSinglePDF = (
       return `<tr style="background:${i % 2 === 0 ? "#fff" : "#f9fafb"}">
   <td>${i + 1}</td>
   <td><strong>${m.name}</strong>${atRisk ? ' <span style="color:#d97706;font-size:11px;font-weight:700">(At Risk)</span>' : ""}</td>
-  <td>${m.phone || "—"}</td><td>${m.role}</td>
+  <td>${m.phone || "—"}</td><td>${m.role}</td>${showFamily ? `<td>${m.family_name || "—"}</td>` : ""}
   <td><span style="padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600;background:${bg};color:${color}">${STATUS_META[m.attendance]?.label ?? "Absent"}</span></td>
   <td style="text-align:center;${atRisk ? "color:#ef4444;font-weight:700" : ""}">${m.consecutiveAbsence}</td>
   <td style="text-align:center;color:#6b7280">${m.recentAbsences ?? 0}</td>
@@ -193,7 +202,7 @@ export const exportSinglePDF = (
   .footer{margin-top:28px;font-size:11px;color:#9ca3af;border-top:1px solid #e5e7eb;padding-top:10px;}
 </style></head><body>
 <h1>${groupName || "Group"} Attendance</h1>
-<p>Meeting Date: <strong>${meetingDate || "N/A"}</strong> &nbsp;·&nbsp; Total Members: <strong>${members.length}</strong></p>
+<p>Meeting Date: <strong>${meetingDate || "N/A"}</strong> &nbsp;·&nbsp; Members Listed: <strong>${members.length}</strong>${presentOnly ? " (Present only)" : ""}</p>
 <div class="summary">
   <span class="chip" style="background:#dcfce7;color:#16a34a">✓ Present: ${present}</span>
   <span class="chip" style="background:#fee2e2;color:#dc2626">✗ Absent: ${absent}</span>
@@ -201,7 +210,7 @@ export const exportSinglePDF = (
   <span class="chip" style="background:#f3f4f6;color:#374151">Rate: ${rate}%</span>
 </div>
 ${meetingDetailsBlock}
-<table><thead><tr><th>#</th><th>Name</th><th>Phone</th><th>Role</th><th>Status</th><th>Consec. Absences</th><th>Recent (60d)</th></tr></thead>
+<table><thead><tr><th>#</th><th>Name</th><th>Phone</th><th>Role</th>${showFamily ? "<th>Family</th>" : ""}<th>Status</th><th>Consec. Absences</th><th>Recent (60d)</th></tr></thead>
 <tbody>${rows}</tbody></table>
 ${visitorsBlock}
 <div class="footer">Generated: ${new Date().toLocaleString()}</div>

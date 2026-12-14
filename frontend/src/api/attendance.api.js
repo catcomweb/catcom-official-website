@@ -227,3 +227,77 @@ export const deleteVisitor = async (id) => {
   if (!res.ok) throw new Error("Failed to remove visitor");
   return res.json();
 };
+
+export const fetchSccOverview = async () => {
+  const res = await fetch(`${API_BASE}/attendance/admin/scc-overview`, {
+    headers: adminHeaders(),
+  });
+  if (!res.ok) throw new Error("Failed to fetch SCC overview");
+  return res.json();
+};
+
+export const fetchSccMembersForPrint = async () => {
+  const res = await fetch(`${API_BASE}/attendance/admin/scc-members`, {
+    headers: adminHeaders(),
+  });
+  if (!res.ok) throw new Error("Failed to fetch SCC members");
+  return res.json();
+};
+
+export const fetchSccGroupMembers = async (group_id) => {
+  const res = await fetch(`${API_BASE}/attendance/admin/groups/${group_id}/scc-members`, {
+    headers: adminHeaders(),
+  });
+  if (!res.ok) throw new Error("Failed to fetch SCC members");
+  return res.json();
+};
+
+export const fetchGroupAttendanceDates = async (group_id) => {
+  const res = await fetch(`${API_BASE}/attendance/admin/groups/${group_id}/records/dates`, {
+    headers: adminHeaders(),
+  });
+  if (!res.ok) throw new Error("Failed to fetch attendance dates");
+  return res.json();
+};
+
+export const fetchGroupMembersAdmin = async (group_id) => {
+  const res = await fetch(`${API_BASE}/attendance/admin/groups/${group_id}/members`, {
+    headers: adminHeaders(),
+  });
+  if (!res.ok) throw new Error("Failed to fetch members");
+  return res.json();
+};
+
+export const fetchGroupAttendanceByDateAdmin = async (group_id, date) => {
+  const res = await fetch(`${API_BASE}/attendance/admin/groups/${group_id}/records/${date}`, {
+    headers: adminHeaders(),
+  });
+  if (!res.ok) throw new Error("Failed to fetch attendance");
+  return res.json();
+};
+
+export const fetchGroupAttendanceRangeAdmin = async (group_id, start, end) => {
+  const res = await fetch(
+    `${API_BASE}/attendance/admin/groups/${group_id}/records/range?start=${start}&end=${end}`,
+    { headers: adminHeaders() },
+  );
+  if (!res.ok) throw new Error("Failed to fetch range report");
+  return res.json();
+};
+
+export const fetchGroupMeetingAdmin = async (group_id, date) => {
+  const res = await fetch(`${API_BASE}/attendance/admin/groups/${group_id}/meetings/${date}`, {
+    headers: adminHeaders(),
+  });
+  if (!res.ok) throw new Error("Failed to fetch meeting");
+  return res.json();
+};
+
+export const fetchGroupVisitorsAdmin = async (group_id, date) => {
+  const res = await fetch(`${API_BASE}/attendance/admin/groups/${group_id}/visitors/${date}`, {
+    headers: adminHeaders(),
+  });
+  if (!res.ok) throw new Error("Failed to fetch visitors");
+  return res.json();
+};
+

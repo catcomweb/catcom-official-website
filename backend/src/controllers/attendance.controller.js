@@ -259,3 +259,97 @@ export const deleteVisitor = async (req, res, next) => {
     next(err);
   }
 };
+
+export const getSccOverview = async (req, res, next) => {
+  try {
+    res.json(await Service.getSccOverview());
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const getSccGroupMembers = async (req, res, next) => {
+  try {
+    res.json(await Service.getSccGroupMembers(req.params.group_id));
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const getAllSccMembersForPrint = async (req, res, next) => {
+  try {
+    res.json(await Service.getAllSccMembersForPrint());
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const getAttendanceDatesAdmin = async (req, res, next) => {
+  try {
+    res.json(await Service.getAttendanceDates(req.params.group_id));
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const getMembersAdmin = async (req, res, next) => {
+  try {
+    res.json(await Service.getMembersByGroupAdmin(req.params.group_id));
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const getAttendanceAdmin = async (req, res, next) => {
+  try {
+    res.json(
+      await Service.getAttendanceByDateAdmin({
+        group_id: req.params.group_id,
+        date: req.params.date,
+      }),
+    );
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const getAttendanceRangeAdmin = async (req, res, next) => {
+  try {
+    const { start, end } = req.query;
+    res.json(
+      await Service.getAttendanceByRangeAdmin({
+        group_id: req.params.group_id,
+        startDate: start,
+        endDate: end,
+      }),
+    );
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const getMeetingPurposeAdmin = async (req, res, next) => {
+  try {
+    const result = await Service.getMeetingPurposeAdmin({
+      group_id: req.params.group_id,
+      date: req.params.date,
+    });
+    res.json(result || { purpose: "", activities: "" });
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const getVisitorsAdmin = async (req, res, next) => {
+  try {
+    res.json(
+      await Service.getVisitorsByDateAdmin({
+        group_id: req.params.group_id,
+        date: req.params.date,
+      }),
+    );
+  } catch (err) {
+    next(err);
+  }
+};
+
