@@ -42,6 +42,71 @@ const MembersAtRisk = ({ members, onFollowUp, meetingDate, groupType }) => {
     }
   };
 
+  const escapeCsv = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+
+  const exportCSV = () => {
+    const rows = filtered;
+    const header = ["#", "Name", "Phone", "Role", ...(isSCC ? ["Family"] : []), "Consecutive Absences", "Absences (Last 60 Days)", "Last Follow Up"];
+    const body = rows.map((m, i) => [
+      i + 1,
+      m.name,
+      m.phone || "",
+      m.role || "",
+      ...(isSCC ? [m.family_name || ""] : []),
+      m.consecutiveAbsence ?? 0,
+      m.recentAbsences ?? 0,
+      m.lastFollowUp ? new Date(m.lastFollowUp).toLocaleDateString("en-KE") : "",
+    ].map(escapeCsv));
+    const csv = [header.map(escapeCsv).join(","), ...body.map((r) => r.join(","))].join("\n");
+    const blob = new Blob([csv], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `members_at_risk_${meetingDate || "date"}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const exportPDF = () => {
+    const rows = filtered;
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"/>
+    <title>Members At Risk - ${meetingDate || ""}</title>
+    <style>
+      @media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact;}}
+      body{font-family:'Segoe UI',sans-serif;padding:32px;color:#1c3a3a;margin:0;}
+      h1{font-size:20px;font-weight:800;margin:0 0 4px;}
+      p{font-size:13px;color:#6b7280;margin:0 0 18px;}
+      table{width:100%;border-collapse:collapse;font-size:12px;}
+      th{background:#7f1d1d;color:#fff;padding:9px 10px;text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.06em;}
+      td{padding:8px 10px;border-bottom:1px solid #f3f4f6;}
+      .footer{margin-top:24px;font-size:11px;color:#9ca3af;border-top:1px solid #e5e7eb;padding-top:10px;}
+    </style></head><body>
+    <h1>Members At Risk</h1>
+    <p>As at: <strong>${meetingDate || "N/A"}</strong> &nbsp;·&nbsp; Members listed: <strong>${rows.length}</strong></p>
+    <table><thead><tr>
+      <th>#</th><th>Name</th><th>Phone</th><th>Role</th>${isSCC ? "<th>Family</th>" : ""}<th>Consecutive Absences</th><th>Absences (60d)</th><th>Last Follow Up</th>
+    </tr></thead><tbody>
+      ${rows.map((m, i) => `<tr style="background:${i % 2 === 0 ? "#fff" : "#fff7f7"}">
+        <td>${i + 1}</td>
+        <td><strong>${m.name}</strong></td>
+        <td>${m.phone || "—"}</td>
+        <td>${m.role || "—"}</td>
+        ${isSCC ? `<td>${m.family_name || "—"}</td>` : ""}
+        <td style="text-align:center;color:#dc2626;font-weight:700">${m.consecutiveAbsence ?? 0}</td>
+        <td style="text-align:center">${m.recentAbsences ?? 0}</td>
+        <td>${m.lastFollowUp ? new Date(m.lastFollowUp).toLocaleDateString("en-KE") : "—"}</td>
+      </tr>`).join("")}
+    </tbody></table>
+    <div class="footer">Generated: ${new Date().toLocaleString()}</div>
+    </body></html>`;
+    const win = window.open("", "_blank", "width=1000,height=700");
+    if (!win) { alert("Please allow popups for this site and try again."); return; }
+    win.document.write(html);
+    win.document.close();
+    win.onload = () => setTimeout(() => { win.focus(); win.print(); }, 300);
+    setTimeout(() => { if (win && !win.closed) { win.focus(); win.print(); } }, 700);
+  };
+
   const columns = useMemo(() => {
     const base = [
       { id: "idx", header: "#", cell: ({ row }) => row.index + 1 },
@@ -104,11 +169,19 @@ const MembersAtRisk = ({ members, onFollowUp, meetingDate, groupType }) => {
   return (
     <div className={styles.container}>
       <div className={styles.header}>
-        <FaExclamationTriangle className={styles.icon} />
-        <h3 className={styles.title}>
-          Members At Risk
-          {atRisk.length > 0 && <span className={styles.count}>{atRisk.length}</span>}
-        </h3>
+        <div className={styles.headerLeft}>
+          <FaExclamationTriangle className={styles.icon} />
+          <h3 className={styles.title}>
+            Members At Risk
+            {atRisk.length > 0 && <span className={styles.count}>{atRisk.length}</span>}
+          </h3>
+        </div>
+        {filtered.length > 0 && (
+          <div className={styles.exportActions}>
+            <button type="button" className={styles.exportBtn} onClick={exportCSV}>↓ CSV</button>
+            <button type="button" className={styles.exportBtn} onClick={exportPDF}>↓ PDF</button>
+          </div>
+        )}
       </div>
 
       {atRisk.length > 0 && (

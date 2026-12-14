@@ -284,3 +284,37 @@
     padding: 8px 8px;
   }
 }
+
+.header {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.headerLeft {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.exportActions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.exportBtn {
+  border: 1px solid #d97706;
+  background: #fff;
+  color: #92400e;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.exportBtn:hover {
+  background: #fef3c7;
+}
