@@ -230,8 +230,14 @@ const SccAttendanceOverview = () => {
     setPrintLoading(true);
     try {
       const members = await fetchSccMembersForPrint();
-      const selected = new Set(selectedGroupIds.map(String));
-      const filtered = members.filter((m) => selected.has(String(m.group_id)));
+      const selectedIdSet = new Set(selectedGroupIds.map(String));
+      const selectedNames = new Set(
+        data.filter((g) => selectedIdSet.has(String(g.id))).map((g) => g.name),
+      );
+      const filtered = members.filter((m) => {
+        if (m.group_id != null) return selectedIdSet.has(String(m.group_id));
+        return selectedNames.has(m.group_name);
+      });
       if (format === "csv") exportAllSccMembersCSV(filtered, printMode);
       else exportAllSccMembersPDF(filtered, printMode);
     } catch {
