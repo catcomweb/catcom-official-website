@@ -156,6 +156,8 @@ const SccAttendanceOverview = () => {
   const [expanded, setExpanded] = useState({});
   const [printMode, setPrintMode] = useState("all");
   const [printLoading, setPrintLoading] = useState(false);
+  const [selectedGroupIds, setSelectedGroupIds] = useState([]);
+  const [showGroupPicker, setShowGroupPicker] = useState(false);
 
   // past attendance lookup
   const [lookupGroup, setLookupGroup] = useState("");
@@ -172,6 +174,7 @@ const SccAttendanceOverview = () => {
         ]);
         setData(overview);
         setAllGroups(groups || []);
+        setSelectedGroupIds((prev) => prev.length ? prev : (overview || []).map((g) => g.id));
       } catch {
         toast.error("Failed to load SCC attendance overview");
       } finally {
@@ -220,11 +223,17 @@ const SccAttendanceOverview = () => {
   });
 
   const handlePrintMembers = async (format) => {
+    if (!selectedGroupIds.length) {
+      toast.error("Select at least one SCC/group");
+      return;
+    }
     setPrintLoading(true);
     try {
       const members = await fetchSccMembersForPrint();
-      if (format === "csv") exportAllSccMembersCSV(members, printMode);
-      else exportAllSccMembersPDF(members, printMode);
+      const selected = new Set(selectedGroupIds.map(String));
+      const filtered = members.filter((m) => selected.has(String(m.group_id)));
+      if (format === "csv") exportAllSccMembersCSV(filtered, printMode);
+      else exportAllSccMembersPDF(filtered, printMode);
     } catch {
       toast.error("Failed to load SCC members for print");
     } finally {
@@ -282,13 +291,44 @@ const SccAttendanceOverview = () => {
               <option value="all">All members</option>
               <option value="active">Active only (in session, 2+ presents in 60 days)</option>
             </select>
+            <button type="button" className={styles.btn} onClick={() => setShowGroupPicker((v) => !v)}>
+              {showGroupPicker ? "Hide SCCs" : `Select SCCs (${selectedGroupIds.length}/${data.length || 0})`}
+            </button>
             <button className={styles.btn} onClick={() => handlePrintMembers("csv")} disabled={printLoading}>
               {printLoading ? "…" : "↓ CSV"}
             </button>
-            <button className={styles.btn} onClick={() => handlePrintMembers("pdf")} disabled={printLoading}>
+            <button className={styles.btnPrimary} onClick={() => handlePrintMembers("pdf")} disabled={printLoading}>
               {printLoading ? "…" : "↓ PDF"}
             </button>
           </div>
+          {showGroupPicker && (
+            <div className={styles.groupPicker}>
+              <div className={styles.groupPickerActions}>
+                <button type="button" className={styles.pickAction} onClick={() => setSelectedGroupIds(data.map((g) => g.id))}>All</button>
+                <button type="button" className={styles.pickAction} onClick={() => setSelectedGroupIds([])}>None</button>
+              </div>
+              <div className={styles.groupPickerList}>
+                {data.map((g) => {
+                  const checked = selectedGroupIds.map(String).includes(String(g.id));
+                  return (
+                    <label key={g.id} className={styles.groupPickItem}>
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => {
+                          setSelectedGroupIds((prev) => {
+                            const has = prev.map(String).includes(String(g.id));
+                            return has ? prev.filter((id) => String(id) !== String(g.id)) : [...prev, g.id];
+                          });
+                        }}
+                      />
+                      <span>{g.name}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
 
         <div className={styles.controlGroup}>

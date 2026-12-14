@@ -350,7 +350,7 @@ export const getSccMembersForOverviewQuery = (group_id) =>
 export const getAllSccMembersForPrintQuery = () =>
   pool.query(`
     SELECT
-      m.id, m.name, m.phone, m.role, m.family_name, m.in_session, m.status,
+      m.id, m.group_id, m.name, m.phone, m.role, m.family_name, m.in_session, m.status,
       g.name AS group_name,
       (
         SELECT COUNT(*) FROM attendance_records ar

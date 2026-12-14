@@ -198,3 +198,53 @@
   .btn, .btnPrimary, .select, .dateInput { width: 100%; }
   .table { min-width: 580px; }
 }
+
+.groupPicker {
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+  padding: 10px;
+}
+
+.groupPickerActions {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.pickAction {
+  border: none;
+  background: #eef7f7;
+  color: #1c7f86;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.groupPickerList {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.groupPickItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #374151;
+}
+
+.groupPickItem input {
+  accent-color: #0f766e;
+}
+
+@media (min-width: 700px) {
+  .groupPickerList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
